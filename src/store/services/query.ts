@@ -4,6 +4,18 @@ import { BlockchainResponse, Transaction, UTransactionI } from '../models/state-
 
 export const SATOSHY = 100000000;
 
+// Esplora returns cumulative sums in satoshis: what the address received (funded)
+// and what it spent. The balance is received minus spent, for both confirmed
+// (chain) and unconfirmed (mempool) transactions.
+export const computeBalance = ({ chain_stats, mempool_stats }: BlockchainResponse): number => {
+  const sats =
+    chain_stats.funded_txo_sum -
+    chain_stats.spent_txo_sum +
+    mempool_stats.funded_txo_sum -
+    mempool_stats.spent_txo_sum;
+  return sats / SATOSHY;
+};
+
 export const fetchTransactionHex = async (txid: string) => {
   const res = await fetch(`https://blockstream.info/testnet/api/tx/${txid}/hex`);
   return res.text();
@@ -27,10 +39,7 @@ export const api = createApi({
     }),
     getBalance: builder.query<number, string>({
       query: (address) => `address/${address}`,
-      transformResponse: (response: BlockchainResponse) => {
-        const balance = response.chain_stats.spent_txo_sum / SATOSHY;
-        return balance;
-      },
+      transformResponse: (response: BlockchainResponse) => computeBalance(response),
     }),
     getTransactionInfo: builder.query<Record<string, string>, string>({
       query: (txid) => `tx/${txid}`,

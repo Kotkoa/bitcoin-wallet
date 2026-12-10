@@ -22,11 +22,12 @@ export const Wallet: FC = () => {
   const address = useSelector((state: RootState) => state.wallet.address);
 
   const { data: balance, error: balanceError } = useGetBalanceQuery(address, {
+    pollingInterval: 600000, // 10 minutes, same as the transaction history
     skip: !address,
   });
 
   useEffect(() => {
-    if (balance) {
+    if (balance !== undefined) {
       dispatch(setBalance(balance));
     }
   }, [balance, dispatch]);
@@ -62,7 +63,7 @@ export const Wallet: FC = () => {
           className={styles.buttonCopy}
         />
       </div>
-      <p className={styles.fundsValue}>{balance || 0} BTC</p>
+      <p className={styles.fundsValue}>{balance ?? 0} BTC</p>
       <div className={styles.row}>
         <Button
           label="Send"
